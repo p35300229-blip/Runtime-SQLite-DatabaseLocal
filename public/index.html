@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AEGIS-SWARM · Emergency Response</title>
+<link rel="stylesheet" href="/vendor/leaflet.css" />
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">A</div>
+    <div class="brand-text">
+      <div class="brand-name">AEGIS<span>-SWARM</span></div>
+      <div class="brand-sub">Emergency Response</div>
+    </div>
+  </div>
+
+  <nav class="nav" id="nav">
+    <div class="nav-label">Operations</div>
+    <button type="button" class="nav-item active" data-view="overview">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Overview</span>
+    </button>
+    <button type="button" class="nav-item" data-view="world">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5z"/></svg>
+      <span>World Map</span>
+    </button>
+
+    <button type="button" class="nav-item" data-view="requests">
+      <svg viewBox="0 0 24 24"><path d="M8 4h8a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>
+      <span>Relief Requests</span>
+      <em class="nav-count" id="navRequestCount">0</em>
+    </button>
+    <button type="button" class="nav-item" data-view="network">
+      <svg viewBox="0 0 24 24"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/></svg>
+      <span>Supply Network</span>
+    </button>
+
+    <div class="nav-label">Intelligence</div>
+    <button type="button" class="nav-item" data-view="agents">
+      <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>
+      <span>Agent Swarm</span>
+    </button>
+    <button type="button" class="nav-item" data-view="events">
+      <svg viewBox="0 0 24 24"><path d="M4 15l4-6 3 4 3-6 6 8"/><path d="M3 20h18"/></svg>
+      <span>Event Log</span>
+    </button>
+  </nav>
+
+  <div class="sidebar-foot">
+    <div class="health"><i class="dot"></i><span>Network healthy</span></div>
+    <div class="sidebar-meta">
+      <span id="sidebarAgents">6 agents</span>
+      <span id="sidebarTick">tick 0</span>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-title">
+      <h1 id="viewTitle">Operations Overview</h1>
+      <span id="viewSub">Live theatre status and agent coordination</span>
+    </div>
+
+    <div class="topbar-right">
+      <span class="live-pill" id="livePill"><i class="dot"></i><span>LIVE</span></span>
+      <div class="clock">
+        <strong id="clock">--:--</strong>
+        <span id="date">--</span>
+      </div>
+      <div class="seg" id="speed">
+        <button type="button" data-speed="0" title="Pause">❚❚</button>
+        <button type="button" data-speed="1" class="active">1×</button>
+        <button type="button" data-speed="2">2×</button>
+        <button type="button" data-speed="4">4×</button>
+      </div>
+      <button type="button" class="btn caution" id="injectStorm">Inject Storm</button>
+      <button type="button" class="btn" id="resetBtn">Reset</button>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- OVERVIEW -->
+    <section class="view active" data-view="overview">
+      <div class="kpi-grid" id="kpis"></div>
+
+      <div class="overview-grid">
+        <div class="card map-card">
+          <div class="card-head">
+            <div>
+              <h2>Theatre Map</h2>
+              <p id="theatreCaption">Theatre · hazards drift · routes recompute</p>
+            </div>
+            <div class="head-meta">
+              <span class="chip" id="mapChip">0 active routes</span>
+              <button type="button" class="link" data-goto="world">World map</button>
+            </div>
+          </div>
+          <div class="map-wrap">
+            <svg id="map" preserveAspectRatio="xMidYMid meet" aria-label="Emergency theatre map"></svg>
+          </div>
+          <div class="legend">
+            <span><i class="sw hazard"></i>Hazard zone</span>
+            <span><i class="sw supplier"></i>Supplier</span>
+            <span><i class="sw zone"></i>Relief zone</span>
+            <span><i class="sw route"></i>Safe route</span>
+            <span><i class="sw vehicle"></i>Vehicle</span>
+          </div>
+        </div>
+
+        <div class="overview-side">
+          <div class="card">
+            <div class="card-head">
+              <div><h2>Agent Swarm</h2><p id="agentSummary">6 agents connected</p></div>
+              <button type="button" class="link" data-goto="agents">View all</button>
+            </div>
+            <div class="agent-list" id="agentsOverview"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div><h2>Recent Activity</h2><p>Live collaboration log</p></div>
+              <button type="button" class="link" data-goto="events">Full log</button>
+            </div>
+            <div class="feed" id="feedOverview"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORLD MAP -->
+    <section class="view" data-view="world">
+      <div class="world-grid">
+        <div class="card map-card">
+          <div class="card-head">
+            <div><h2>World Map</h2><p>Live assets placed on the geographic theatre</p></div>
+            <span class="chip" id="worldChip">—</span>
+          </div>
+          <div class="world-map-wrap">
+            <div id="worldMap" class="world-map"></div>
+            <div id="worldFallback" class="map-fallback" hidden>
+              <strong>Map tiles are not available</strong>
+              <span>Check the internet connection. The live data below still works.</span>
+            </div>
+          </div>
+          <div class="legend">
+            <span><i class="sw hazard"></i>Hazard zone</span>
+            <span><i class="sw supplier"></i>Supplier</span>
+            <span><i class="sw zone"></i>Relief zone</span>
+            <span><i class="sw route"></i>Safe route</span>
+            <span><i class="sw vehicle"></i>Vehicle</span>
+          </div>
+        </div>
+
+        <div class="overview-side">
+          <div class="card">
+            <div class="card-head">
+              <div><h2>Theatre</h2><p id="worldAreaCaption">Geographic placement of the theatre</p></div>
+            </div>
+            <div class="detail-grid" id="worldFacts"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div><h2>Nearest Suppliers</h2><p>Distance to the theatre centre</p></div>
+            </div>
+            <div class="agent-list" id="worldAssets"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REQUESTS -->
+    <section class="view" data-view="requests">
+      <div class="card form-card">
+        <div class="card-head">
+          <div><h2>New Relief Request</h2><p>Coordinator assigns a supplier, a safe route and a vehicle</p></div>
+        </div>
+        <form class="request-form" id="requestForm">
+          <label>
+            <span>Supply</span>
+            <select id="itemSelect">
+              <option>Water</option>
+              <option>Food Rations</option>
+              <option>Medicine</option>
+              <option>Blankets</option>
+              <option>Fuel</option>
+              <option>Shelter Kits</option>
+            </select>
+          </label>
+          <label>
+            <span>Quantity</span>
+            <input id="qtyInput" type="number" min="1" max="20000" value="400" />
+          </label>
+          <label>
+            <span>Destination</span>
+            <select id="zoneSelect"></select>
+          </label>
+          <label>
+            <span>Priority</span>
+            <select id="prioritySelect">
+              <option value="critical">Critical</option>
+              <option value="high" selected>High</option>
+              <option value="normal">Normal</option>
+            </select>
+          </label>
+          <button type="submit" class="btn primary">Dispatch Request</button>
+        </form>
+      </div>
+
+      <div class="split">
+        <div class="card">
+          <div class="card-head">
+            <div><h2>All Requests</h2><p id="ordersCaption">0 requests</p></div>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="ordersTable">
+              <thead>
+                <tr>
+                  <th>Request</th>
+                  <th>Supply</th>
+                  <th>Destination</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>Assignment</th>
+                  <th>ETA</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card detail-card">
+          <div class="card-head">
+            <div><h2>Request Detail</h2><p>Agent handoff timeline</p></div>
+          </div>
+          <div id="orderDetail"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NETWORK -->
+    <section class="view" data-view="network">
+      <div class="card">
+        <div class="card-head">
+          <div><h2>Regional Suppliers</h2><p id="supplierCaption">0 suppliers</p></div>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="supplierTable">
+            <thead>
+              <tr>
+                <th>Supplier</th>
+                <th>Location</th>
+                <th>Reliability</th>
+                <th>Status</th>
+                <th>Available Stock</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h2>Fleet</h2><p id="fleetCaption">0 vehicles</p></div>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="fleetTable">
+            <thead>
+              <tr>
+                <th>Vehicle</th>
+                <th>Type</th>
+                <th>Capacity</th>
+                <th>Status</th>
+                <th>Assignment / Load</th>
+                <th>Progress</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- AGENTS -->
+    <section class="view" data-view="agents">
+      <div class="agent-grid" id="agentGrid"></div>
+    </section>
+
+    <!-- EVENTS -->
+    <section class="view" data-view="events">
+      <div class="card">
+        <div class="card-head">
+          <div><h2>Event Log</h2><p id="eventCaption">0 events</p></div>
+        </div>
+        <div class="event-table" id="eventLog"></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/vendor/leaflet.js"></script>
+<script src="/sim.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
